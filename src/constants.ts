@@ -42,6 +42,12 @@ export const ADMIN_PAGE_TRANSLATIONS = "/translations";
 /** How many translations to show per page in admin */
 export const ADMIN_PAGE_SIZE = 20;
 
+/** Default namespaces seeded on install */
+export const DEFAULT_NAMESPACES = ["ui", "pages", "blog", "projects"];
+
+/** KV key for stored namespaces */
+export const KV_NAMESPACES = "i18n:namespaces";
+
 /** Default plugin settings */
 export const DEFAULT_SETTINGS: PluginSettings = {
   routingMode: "path",

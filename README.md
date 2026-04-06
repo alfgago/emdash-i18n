@@ -11,7 +11,7 @@ Internationalization plugin for [EmDash CMS](https://github.com/nicholasgriffint
 - **REST API** — fetch translations by key, locale, and namespace
 - **Admin dashboard** — search, filter, and edit translations via Block Kit
 - **CSV import/export** — bulk edit in Sheets, import back
-- **MCP endpoints** — programmatic access for AI tools and integrations
+- **MCP endpoints** — programmatic access for AI tools, including AI-assisted translation
 - **Locale routing** — path (`/en`), query (`?lang=en`), or both
 - **Fallback chains** — `es` missing? Returns `en` automatically
 - **Coverage tracking** — progress meters per locale
@@ -135,24 +135,48 @@ For AI tools and external integrations. Under `/_emdash/api/plugins/emdash-i18n/
 
 | Route | Method | Auth | Description |
 |-------|--------|------|-------------|
+| `/mcp/translate` | GET | Public | Get strings that need translation |
 | `/mcp/search` | GET | Public | Search by query, locale, namespace |
 | `/mcp/bulk-set` | POST | Admin | Bulk create/update |
 | `/mcp/bulk-delete` | POST | Admin | Bulk delete |
 | `/mcp/export` | GET | Public | Export as JSON or CSV |
+| `/mcp/namespaces` | GET/POST | Mixed | List or register namespaces |
 | `/mcp/settings` | GET/POST | Mixed | Read or update settings |
 
-### Bulk set
+### AI-assisted translation
+
+The `/mcp/translate` endpoint returns source strings that are missing in a target locale. An AI tool reads them, translates, and writes the results back:
+
+**Step 1 — Get what needs translating:**
+
+```bash
+curl "/_emdash/api/plugins/emdash-i18n/mcp/translate?targetLocale=es&sourceLocale=en"
+```
+
+```json
+{
+  "count": 3,
+  "items": [
+    { "key": "hero.title", "namespace": "pages", "sourceLocale": "en", "sourceValue": "Welcome to 5e Labs", "targetLocale": "es" },
+    { "key": "hero.cta", "namespace": "pages", "sourceLocale": "en", "sourceValue": "Get Started", "targetLocale": "es" }
+  ]
+}
+```
+
+**Step 2 — Save the translations:**
 
 ```bash
 curl -X POST /_emdash/api/plugins/emdash-i18n/mcp/bulk-set \
   -H "Content-Type: application/json" \
   -d '{
     "items": [
-      { "locale": "es", "namespace": "common", "key": "hero.title", "value": "Bienvenido" },
-      { "locale": "fr", "namespace": "common", "key": "hero.title", "value": "Bienvenue" }
+      { "locale": "es", "namespace": "pages", "key": "hero.title", "value": "Bienvenido a 5e Labs" },
+      { "locale": "es", "namespace": "pages", "key": "hero.cta", "value": "Comenzar" }
     ]
   }'
 ```
+
+You can filter by namespace: `?targetLocale=es&namespace=blog`
 
 ### Export JSON
 
@@ -163,8 +187,8 @@ curl "/_emdash/api/plugins/emdash-i18n/mcp/export?format=json"
 ```json
 {
   "translations": {
-    "en": { "common": { "hero.title": "Welcome" } },
-    "es": { "common": { "hero.title": "Bienvenido" } }
+    "en": { "pages": { "hero.title": "Welcome" } },
+    "es": { "pages": { "hero.title": "Bienvenido" } }
   }
 }
 ```
@@ -197,13 +221,28 @@ When a key is missing and fallback is enabled:
 
 ## Namespaces
 
-| Namespace | Use for |
+Namespaces map to your site's content types. The plugin seeds defaults on install and **auto-registers new namespaces** when CMS content is saved — so if you create a Blog post, the `blog` namespace appears automatically.
+
+**Default namespaces:** `ui`, `pages`, `blog`, `projects`
+
+Example for a typical EmDash site:
+
+| Namespace | Maps to |
 |-----------|---------|
-| `common` | Buttons, nav, headers |
-| `pages` | Page titles, hero text |
-| `forms` | Labels, placeholders, validation |
-| `errors` | Error messages |
-| `emails` | Subject lines, templates |
+| `ui` | Shared interface — nav, buttons, footer |
+| `pages` | CMS Pages collection |
+| `blog` | Blog posts |
+| `projects` | Portfolio / case studies |
+| `testimonials` | Testimonials collection |
+| `brands` | Brands / clients |
+
+Register custom namespaces via MCP:
+
+```bash
+curl -X POST /_emdash/api/plugins/emdash-i18n/mcp/namespaces \
+  -H "Content-Type: application/json" \
+  -d '{ "namespaces": ["testimonials", "brands", "emails"] }'
+```
 
 Keys use dot notation: `hero.title`, `nav.about`. Lowercase.
 
@@ -225,7 +264,7 @@ src/
   types.ts           # TypeScript interfaces
 ```
 
-Standard format plugin. Works trusted (in-process) or sandboxed (Cloudflare Workers). One `translations` collection with composite indexes. Settings via EmDash `settingsSchema`.
+Standard format plugin. Works trusted (in-process) or sandboxed (Cloudflare Workers). One `translations` collection with indexed fields. Settings and namespaces stored in KV. Auto-registers namespaces from CMS content via `content:afterSave` hook.
 
 ---
 

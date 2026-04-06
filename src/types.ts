@@ -73,3 +73,12 @@ export interface McpBulkItem {
   key: string;
   value: string;
 }
+
+/** Item returned by /mcp/translate — a string that needs translation */
+export interface TranslateItem {
+  key: string;
+  namespace: string;
+  sourceLocale: string;
+  sourceValue: string;
+  targetLocale: string;
+}

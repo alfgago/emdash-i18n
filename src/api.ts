@@ -7,7 +7,7 @@
  * Groups:
  *   Core    — get, getAll, set, delete, stats (public translation API)
  *   CSV     — export, import (bulk operations)
- *   MCP     — search, bulk-set, bulk-delete, settings (external tool API)
+ *   MCP     — search, bulk-set, bulk-delete, translate, settings (external tool API)
  */
 
 import type { PluginContext } from "emdash";
@@ -24,6 +24,9 @@ import {
   bulkSaveTranslations,
   getSettings,
   saveSettings,
+  getMissingTranslations,
+  getRegisteredNamespaces,
+  registerNamespace,
 } from "./storage";
 import {
   makeCacheKey,
@@ -458,6 +461,109 @@ export async function handleMcpExport(
     };
   } catch (error) {
     ctx.log.error("Error in handleMcpExport", { error: String(error) });
+    return { success: false, error: ERRORS.INTERNAL_SERVER_ERROR };
+  }
+}
+
+// ===========================================================================
+// MCP translate handler
+// ===========================================================================
+
+/**
+ * GET /mcp/translate — Get strings that need translation
+ *
+ * Returns source strings that exist in sourceLocale but are missing
+ * in targetLocale. The calling AI translates them, then calls
+ * POST /mcp/bulk-set to save.
+ *
+ * Query params:
+ *   targetLocale (required) — locale to translate into
+ *   sourceLocale (optional, default: settings.defaultLocale)
+ *   namespace (optional) — filter to one namespace
+ *
+ * Response: { items: [{ key, namespace, sourceLocale, sourceValue, targetLocale }] }
+ */
+export async function handleMcpTranslate(
+  routeCtx: RouteContext,
+  ctx: PluginContext
+): Promise<ApiResponse> {
+  try {
+    const url = new URL(routeCtx.request.url);
+    const targetLocale = url.searchParams.get("targetLocale") || url.searchParams.get("target") || "";
+    const namespace = url.searchParams.get("namespace") || undefined;
+
+    if (!targetLocale) {
+      return { success: false, error: "Missing required param: targetLocale" };
+    }
+
+    const settings = await getSettings(ctx);
+    const sourceLocale = url.searchParams.get("sourceLocale") || url.searchParams.get("source") || settings.defaultLocale;
+
+    const items = await getMissingTranslations(ctx, targetLocale, sourceLocale, namespace);
+
+    return {
+      success: true,
+      sourceLocale,
+      targetLocale,
+      namespace: namespace || "all",
+      count: items.length,
+      items,
+      hint: "Translate each sourceValue into the targetLocale, then POST the results to /mcp/bulk-set as { items: [{ locale, namespace, key, value }] }",
+    };
+  } catch (error) {
+    ctx.log.error("Error in handleMcpTranslate", { error: String(error) });
+    return { success: false, error: ERRORS.INTERNAL_SERVER_ERROR };
+  }
+}
+
+// ===========================================================================
+// Namespace management handlers
+// ===========================================================================
+
+/**
+ * GET /mcp/namespaces — List all known namespaces
+ */
+export async function handleMcpGetNamespaces(
+  _routeCtx: RouteContext,
+  ctx: PluginContext
+): Promise<ApiResponse> {
+  try {
+    const namespaces = await getRegisteredNamespaces(ctx);
+    return { success: true, namespaces };
+  } catch (error) {
+    ctx.log.error("Error in handleMcpGetNamespaces", { error: String(error) });
+    return { success: false, error: ERRORS.INTERNAL_SERVER_ERROR };
+  }
+}
+
+/**
+ * POST /mcp/namespaces — Register a new namespace
+ *
+ * Body: { namespace: "blog" } or { namespaces: ["blog", "projects"] }
+ */
+export async function handleMcpAddNamespace(
+  routeCtx: RouteContext,
+  ctx: PluginContext
+): Promise<ApiResponse> {
+  try {
+    const input = (routeCtx.input || {}) as Record<string, unknown>;
+
+    if (input.namespace) {
+      await registerNamespace(ctx, String(input.namespace));
+      return { success: true, message: `Namespace "${input.namespace}" registered` };
+    }
+
+    if (Array.isArray(input.namespaces)) {
+      const names = (input.namespaces as string[]).map(String);
+      for (const ns of names) {
+        await registerNamespace(ctx, ns);
+      }
+      return { success: true, message: `Registered ${names.length} namespaces` };
+    }
+
+    return { success: false, error: "Provide 'namespace' or 'namespaces' array" };
+  } catch (error) {
+    ctx.log.error("Error in handleMcpAddNamespace", { error: String(error) });
     return { success: false, error: ERRORS.INTERNAL_SERVER_ERROR };
   }
 }

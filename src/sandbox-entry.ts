@@ -26,21 +26,45 @@ import {
   handleMcpGetSettings,
   handleMcpSaveSettings,
   handleMcpExport,
+  handleMcpTranslate,
+  handleMcpGetNamespaces,
+  handleMcpAddNamespace,
 } from "./api";
 import { handleAdmin } from "./admin";
-import { KV_CACHE_PREFIX, SUCCESS, DEFAULT_SETTINGS, KV_SETTINGS_PREFIX } from "./constants";
+import { registerNamespace } from "./storage";
+import {
+  KV_CACHE_PREFIX,
+  KV_NAMESPACES,
+  SUCCESS,
+  DEFAULT_SETTINGS,
+  DEFAULT_NAMESPACES,
+  KV_SETTINGS_PREFIX,
+} from "./constants";
 
 export default definePlugin({
   // -----------------------------------------------------------------------
   // Lifecycle hooks
   // -----------------------------------------------------------------------
   hooks: {
-    /** First install: persist default settings */
+    /** First install: persist default settings and seed namespaces */
     "plugin:install": {
       handler: async (_event: unknown, ctx: PluginContext) => {
         ctx.log.info(SUCCESS.PLUGIN_INSTALLED);
         await ctx.kv.set(`${KV_CACHE_PREFIX}initialized`, "true");
         await ctx.kv.set(`${KV_SETTINGS_PREFIX}i18n`, DEFAULT_SETTINGS);
+        await ctx.kv.set(KV_NAMESPACES, DEFAULT_NAMESPACES);
+        // Namespaces auto-grow via content:afterSave hook and /mcp/namespaces API
+      },
+    },
+
+    /** Auto-register collection names as namespaces when content is saved */
+    "content:afterSave": {
+      handler: async (event: unknown, ctx: PluginContext) => {
+        const ev = event as Record<string, unknown>;
+        const collection = ev.collection as string | undefined;
+        if (collection) {
+          await registerNamespace(ctx, collection);
+        }
       },
     },
 
@@ -153,6 +177,24 @@ export default definePlugin({
       public: true,
       handler: async (routeCtx: RouteContext, ctx: PluginContext) =>
         handleMcpExport(routeCtx, ctx),
+    },
+
+    /** GET /mcp/translate — Get strings that need translation for a target locale */
+    "mcp/translate": {
+      public: true,
+      handler: async (routeCtx: RouteContext, ctx: PluginContext) =>
+        handleMcpTranslate(routeCtx, ctx),
+    },
+
+    /** GET/POST /mcp/namespaces — List or register namespaces */
+    "mcp/namespaces": {
+      public: true,
+      handler: async (routeCtx: RouteContext, ctx: PluginContext) => {
+        if (routeCtx.request.method === "POST") {
+          return handleMcpAddNamespace(routeCtx, ctx);
+        }
+        return handleMcpGetNamespaces(routeCtx, ctx);
+      },
     },
 
     // ---------------------------------------------------------------------

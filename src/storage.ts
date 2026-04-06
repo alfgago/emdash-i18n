@@ -6,12 +6,14 @@
  */
 
 import type { PluginContext } from "emdash";
-import type { TranslationEntry, TranslationStats, PluginSettings } from "./types";
+import type { TranslationEntry, TranslationStats, PluginSettings, TranslateItem } from "./types";
 import {
   ID_SEPARATOR,
   KV_SETTINGS_PREFIX,
+  KV_NAMESPACES,
   DEFAULT_SETTINGS,
   DEFAULT_LOCALES,
+  DEFAULT_NAMESPACES,
 } from "./constants";
 
 // ---------------------------------------------------------------------------
@@ -243,14 +245,87 @@ export async function getTranslationPage(
   };
 }
 
-/** Get distinct namespaces from storage */
+/** Get all known namespaces (from KV registry + any in storage) */
 export async function getNamespaces(ctx: PluginContext): Promise<string[]> {
+  // Merge registered namespaces with any found in storage
+  const registered = await ctx.kv.get<string[]>(KV_NAMESPACES) || DEFAULT_NAMESPACES;
   const result = await ctx.storage.translations.query({ limit: 10000 });
-  const namespaces = new Set<string>();
+
+  const namespaces = new Set<string>(registered);
   for (const item of result.items) {
     namespaces.add((item.data as TranslationEntry).namespace);
   }
   return Array.from(namespaces).sort();
+}
+
+/** Register a namespace (idempotent) */
+export async function registerNamespace(ctx: PluginContext, namespace: string): Promise<void> {
+  const current = await ctx.kv.get<string[]>(KV_NAMESPACES) || DEFAULT_NAMESPACES;
+  if (!current.includes(namespace)) {
+    await ctx.kv.set(KV_NAMESPACES, [...current, namespace]);
+  }
+}
+
+/** Register multiple namespaces at once */
+export async function registerNamespaces(ctx: PluginContext, namespaces: string[]): Promise<void> {
+  const current = await ctx.kv.get<string[]>(KV_NAMESPACES) || DEFAULT_NAMESPACES;
+  const merged = new Set([...current, ...namespaces]);
+  await ctx.kv.set(KV_NAMESPACES, Array.from(merged));
+}
+
+/** Get the registered namespaces list from KV */
+export async function getRegisteredNamespaces(ctx: PluginContext): Promise<string[]> {
+  return await ctx.kv.get<string[]>(KV_NAMESPACES) || DEFAULT_NAMESPACES;
+}
+
+// ---------------------------------------------------------------------------
+// Translate helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Find translations that exist in sourceLocale but are missing in targetLocale.
+ * Returns items ready for an AI to translate.
+ */
+export async function getMissingTranslations(
+  ctx: PluginContext,
+  targetLocale: string,
+  sourceLocale: string,
+  namespace?: string
+): Promise<TranslateItem[]> {
+  const entries = await getAllEntries(ctx);
+
+  // Index source translations
+  const sourceMap = new Map<string, TranslationEntry>();
+  // Track what exists in target
+  const targetKeys = new Set<string>();
+
+  for (const entry of entries) {
+    if (namespace && entry.namespace !== namespace) continue;
+
+    const compositeKey = `${entry.namespace}:${entry.key}`;
+    if (entry.locale === sourceLocale && entry.value.trim()) {
+      sourceMap.set(compositeKey, entry);
+    }
+    if (entry.locale === targetLocale && entry.value.trim()) {
+      targetKeys.add(compositeKey);
+    }
+  }
+
+  // Return source entries that have no target equivalent
+  const missing: TranslateItem[] = [];
+  for (const [compositeKey, source] of sourceMap) {
+    if (!targetKeys.has(compositeKey)) {
+      missing.push({
+        key: source.key,
+        namespace: source.namespace,
+        sourceLocale,
+        sourceValue: source.value,
+        targetLocale,
+      });
+    }
+  }
+
+  return missing;
 }
 
 // ---------------------------------------------------------------------------
