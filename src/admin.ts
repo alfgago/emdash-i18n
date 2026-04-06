@@ -54,7 +54,7 @@ export async function handleAdmin(
   ctx: PluginContext
 ): Promise<Record<string, unknown>> {
   try {
-    const interaction = (routeCtx.input || {}) as AdminInteraction;
+    const interaction = (routeCtx.input || {}) as unknown as AdminInteraction;
 
     // Page loads
     if (interaction.type === "page_load") {

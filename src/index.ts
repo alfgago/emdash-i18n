@@ -33,8 +33,6 @@ export function i18nPlugin(): PluginDescriptor {
           "locale",
           "namespace",
           "updatedAt",
-          ["locale", "namespace"],
-          ["locale", "updatedAt"],
         ],
       },
     },
@@ -57,41 +55,7 @@ export function i18nPlugin(): PluginDescriptor {
       },
     ],
 
-    // Auto-generated settings form in admin
-    admin: {
-      settingsSchema: {
-        routingMode: {
-          type: "select",
-          label: "Locale Routing Mode",
-          description:
-            "How locales are detected from URLs. Path: /en/about. Query: /about?lang=en. Both: path takes precedence, query as fallback.",
-          options: [
-            { value: "path", label: "Path prefix (/en, /es)" },
-            { value: "query", label: "Query parameter (?lang=en)" },
-            { value: "both", label: "Both (path + query fallback)" },
-          ],
-          default: "path",
-        },
-        defaultLocale: {
-          type: "string",
-          label: "Default Locale",
-          description: "Locale used when none is specified in the URL",
-          default: "en",
-        },
-        supportedLocales: {
-          type: "string",
-          label: "Supported Locales",
-          description: "Comma-separated list of locale codes (e.g. en,es,fr)",
-          default: "en,es",
-        },
-        fallbackEnabled: {
-          type: "boolean",
-          label: "Enable Fallback Chain",
-          description:
-            "When a translation is missing, fall back to the parent locale (e.g. es → en)",
-          default: true,
-        },
-      },
-    },
+    // Settings are managed via KV store + admin Block Kit UI + MCP endpoints
+    // See: /mcp/settings (GET/POST), storage.ts getSettings/saveSettings
   };
 }

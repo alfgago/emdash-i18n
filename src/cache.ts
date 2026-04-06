@@ -64,7 +64,7 @@ export async function setInCache<T>(
   ttlSeconds: number = DEFAULT_CACHE_TTL
 ): Promise<void> {
   try {
-    await ctx.kv.set(key, value, { expirationTtl: ttlSeconds });
+    await ctx.kv.set(key, value);
   } catch (error) {
     ctx.log.warn(`Failed to write cache key: ${key}`, { error: String(error) });
     // Don't throw; caching is optional. The plugin still works without it.

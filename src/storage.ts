@@ -177,7 +177,7 @@ export async function searchTranslations(
   }
 ): Promise<TranslationEntry[]> {
   // Build where clause from filters
-  const where: Record<string, unknown> = {};
+  const where: Record<string, string> = {};
   if (opts.locale) where.locale = opts.locale;
   if (opts.namespace) where.namespace = opts.namespace;
 
@@ -213,7 +213,7 @@ export async function getTranslationPage(
     cursor?: string;
   }
 ): Promise<{ entries: TranslationEntry[]; cursor?: string; hasMore: boolean }> {
-  const where: Record<string, unknown> = {};
+  const where: Record<string, string> = {};
   if (opts.locale) where.locale = opts.locale;
   if (opts.namespace) where.namespace = opts.namespace;
 
