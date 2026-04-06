@@ -2,7 +2,7 @@
 
 Internationalization plugin for [EmDash CMS](https://github.com/nicholasgriffintn/emdash). Adds translation management to the CMS with a REST API, admin dashboard, CSV import/export, and MCP endpoints for AI-assisted workflows.
 
-> v0.1.0-beta
+> v0.1.1-beta
 
 ---
 
