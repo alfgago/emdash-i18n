@@ -1,0 +1,69 @@
+{
+  "name": "emdash-i18n-translations",
+  "version": "0.1.0-beta",
+  "description": "Powerful internationalization (i18n) plugin for EmDash CMS. Manage unlimited translations across locales with a REST API and admin dashboard. Zero config, automatic caching, built-in coverage tracking.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./sandbox": {
+      "import": "./dist/sandbox-entry.js",
+      "types": "./dist/sandbox-entry.d.ts"
+    }
+  },
+  "scripts": {
+    "dev": "tsc --watch",
+    "build": "tsc",
+    "prepublishOnly": "npm run build",
+    "bundle": "emdash plugin bundle --dir .",
+    "publish:marketplace": "emdash plugin publish"
+  },
+  "keywords": [
+    "emdash",
+    "plugin",
+    "i18n",
+    "internationalization",
+    "translations",
+    "localization",
+    "cms",
+    "multi-language",
+    "multilingual",
+    "astro",
+    "emDash CMS"
+  ],
+  "author": {
+    "name": "Alfredo Gago",
+    "url": "https://github.com/alfgago"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alfgago/emdash-i18n.git"
+  },
+  "bugs": {
+    "url": "https://github.com/alfgago/emdash-i18n/issues"
+  },
+  "homepage": "https://github.com/alfgago/emdash-i18n#readme",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "files": [
+    "dist",
+    "src",
+    "package.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "emdash": "^0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0"
+  }
+}
