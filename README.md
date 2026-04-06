@@ -291,11 +291,40 @@ pnpm dev
 
 ## Roadmap
 
-**v0.2** — Translation memory, admin keyboard shortcuts, translator notes
+### v0.1 — Foundation (current)
+- REST API (get, getAll, set, delete, stats)
+- Block Kit admin dashboard with search/filter
+- CSV import/export
+- MCP endpoints (search, bulk ops, translate, namespaces)
+- Fallback chains
+- KV caching with auto-invalidation
+- Locale routing options (path, query, both)
+- Auto-register namespaces from CMS content types
 
-**v0.3** — Google Translate / DeepL integration, approval workflows, change history
+### v0.2 — Usability
+- Pluralization support (`count` parameter picks singular/plural form)
+- Interpolation (`Hello {{name}}` → `Hola {{name}}`)
+- Translation context/notes (help translators understand usage)
+- Admin: sort by missing, filter by completion status
+- Admin: keyboard shortcuts for power users
 
-**v1.0** — Stable API, test suite, EmDash marketplace listing
+### v0.3 — Automation
+- Google Translate / DeepL one-click auto-translate via `network:fetch`
+- Translation change history (who changed what, when)
+- Diff view: compare source vs translation side-by-side
+- Webhook on translation update (notify external systems)
+
+### v0.4 — Workflow
+- Roles: translator, reviewer, admin
+- Review queue: approve/reject translations before publish
+- Draft vs published translation states
+- Email notifications for review requests
+
+### v1.0 — Stable
+- Locked API (no breaking changes going forward)
+- Full test suite (unit + integration)
+- Published to EmDash marketplace
+- Documentation site
 
 ---
 

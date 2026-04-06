@@ -1,6 +1,6 @@
 {
   "name": "emdash-i18n-translations",
-  "version": "0.1.0-beta",
+  "version": "0.1.1",
   "description": "Powerful internationalization (i18n) plugin for EmDash CMS. Manage unlimited translations across locales with a REST API and admin dashboard. Zero config, automatic caching, built-in coverage tracking.",
   "type": "module",
   "main": "./dist/index.js",

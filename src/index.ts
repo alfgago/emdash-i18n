@@ -9,7 +9,7 @@ import type { PluginDescriptor } from "emdash";
 export function i18nPlugin(): PluginDescriptor {
   return {
     id: "emdash-i18n",
-    version: "0.1.0",
+    version: "0.1.1",
     format: "standard",
     entrypoint: "emdash-i18n-translations/sandbox",
 
